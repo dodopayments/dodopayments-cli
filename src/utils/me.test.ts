@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { expiryWarning, keyDetails, type Me } from './me';
+import { APIConnectionError, AuthenticationError, InternalServerError, PermissionDeniedError } from 'dodopayments';
+import { expiryWarning, isRefusal, keyDetails, type Me } from './me';
 
 const NOW = new Date('2026-12-01T00:00:00Z');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -74,5 +75,17 @@ describe('expiryWarning', () => {
         NOW,
       ),
     ).toBeNull();
+  });
+});
+
+describe('isRefusal', () => {
+  test('a 401 or a 403 is a refusal', () => {
+    expect(isRefusal(new AuthenticationError(401, { message: 'x' }, 'x', new Headers()))).toBe(true);
+    expect(isRefusal(new PermissionDeniedError(403, { message: 'x' }, 'x', new Headers()))).toBe(true);
+  });
+  test('a network error or a 5xx is not a refusal', () => {
+    expect(isRefusal(new APIConnectionError({ message: 'down' }))).toBe(false);
+    expect(isRefusal(new InternalServerError(500, { message: 'x' }, 'x', new Headers()))).toBe(false);
+    expect(isRefusal(new Error('boom'))).toBe(false);
   });
 });

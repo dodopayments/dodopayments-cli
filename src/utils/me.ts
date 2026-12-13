@@ -1,4 +1,4 @@
-import DodoPayments, { AuthenticationError, NotFoundError } from 'dodopayments';
+import DodoPayments, { AuthenticationError, NotFoundError, PermissionDeniedError } from 'dodopayments';
 import type { Mode } from './auth';
 import { isDodoPaymentsAPIError } from './error';
 
@@ -41,6 +41,11 @@ export function refusalMessage(error: unknown): string {
     return error.error.message;
   if (error instanceof AuthenticationError) return 'The API key is not valid.';
   return error instanceof Error ? error.message : String(error);
+}
+
+/** True when the API answered 401 or 403 for the key. A network error or a 5xx is not a refusal. */
+export function isRefusal(error: unknown): boolean {
+  return error instanceof AuthenticationError || error instanceof PermissionDeniedError;
 }
 
 /** The expiry of the key, or `null` for a key that never expires. */

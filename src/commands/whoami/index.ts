@@ -9,7 +9,7 @@ import {
   type Config,
   type Mode,
 } from '../../utils/auth';
-import { expiryWarning, fetchMe, keyDetails, refusalMessage } from '../../utils/me';
+import { expiryWarning, fetchMe, isRefusal, keyDetails, refusalMessage } from '../../utils/me';
 import type { CommandContext } from '../../tui/CommandContext';
 import type { BlockVariant } from '../../tui/types';
 
@@ -32,7 +32,10 @@ async function checkApiKey(ctx: CommandContext, apiKey: string, mode: Mode): Pro
     return { rows: keyDetails(me), notice: warning ? { type: 'info', message: warning } : undefined };
   } catch (error) {
     process.exitCode = 1;
-    return { rows: {}, notice: { type: 'error', message: `The API refused the ${modeLabel(mode)} API key. ${refusalMessage(error)}` } };
+    const message = isRefusal(error)
+      ? `The API refused the ${modeLabel(mode)} API key. ${refusalMessage(error)}`
+      : `Could not check the ${modeLabel(mode)} API key. ${refusalMessage(error)}`;
+    return { rows: {}, notice: { type: 'error', message } };
   } finally {
     ctx.removeBlock(spinnerId);
   }
