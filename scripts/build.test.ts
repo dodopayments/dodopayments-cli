@@ -41,7 +41,7 @@ describe('npm artifact under Node.js without Bun', () => {
     const result = runWithNode(['login', 'sk_test']);
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain('dodo login <api-key> <test|live>');
-    expect(result.stderr).toBe('API key and mode are required.\n');
+    expect(result.stdout).toContain('dodo login <api-key> [test|live]');
+    expect(result.stderr).toBe('The API key does not start with dodo_test_ or dodo_live_. Add the mode: test or live.\n');
   });
 });

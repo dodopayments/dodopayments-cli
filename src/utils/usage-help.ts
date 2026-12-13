@@ -13,8 +13,8 @@ export const standaloneUsage: UsageCommand[] = [
     description: 'Sign in with your browser (--device for a code on another device)',
   },
   {
-    command: 'login <api-key> <test|live>',
-    description: 'Login with a Dodo Payments API key',
+    command: 'login <api-key> [test|live]',
+    description: 'Login with a Dodo Payments API key (a dodo_test_ or dodo_live_ key needs no mode)',
   },
   {
     command: 'whoami',

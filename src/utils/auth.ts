@@ -13,6 +13,18 @@ export type ResolvedCredentials = {
 };
 export type LogoutTarget = Mode | 'all';
 
+/** The mode of a key tagged `dodo_test_` or `dodo_live_`. `null` for an untagged legacy key. */
+export function modeOfKey(apiKey: string): Mode | null {
+  if (apiKey.startsWith('dodo_test_')) return 'test_mode';
+  if (apiKey.startsWith('dodo_live_')) return 'live_mode';
+  return null;
+}
+
+/** The mode of `DODO_PAYMENTS_API_KEY`: the tag of the key, else `DODO_PAYMENTS_ENVIRONMENT`, else test mode. */
+export function envKeyMode(apiKey: string): Mode {
+  return modeOfKey(apiKey) ?? (process.env.DODO_PAYMENTS_ENVIRONMENT === 'live_mode' ? 'live_mode' : 'test_mode');
+}
+
 const statePath = () => path.join(configDir(), 'state.json');
 const legacyConfigPath = () => path.join(configDir(), 'api-key');
 const ALL_MODES: Mode[] = ['test_mode', 'live_mode'];
@@ -286,8 +298,7 @@ export async function resolveCredentials(
 ): Promise<ResolvedCredentials> {
   const envKey = process.env.DODO_PAYMENTS_API_KEY;
   if (envKey) {
-    const envMode = process.env.DODO_PAYMENTS_ENVIRONMENT === 'live_mode' ? 'live_mode' : 'test_mode';
-    return { mode: envMode, apiKey: envKey };
+    return { mode: envKeyMode(envKey), apiKey: envKey };
   }
 
   if (!sessionMode) {
