@@ -1,6 +1,7 @@
 import DodoPayments from 'dodopayments';
 import open from 'open';
-import { saveConfig, setSessionMode, type Mode } from '../../utils/auth';
+import { modeOfKey, saveConfig, setSessionMode, type Mode } from '../../utils/auth';
+import { expiryWarning, fetchMe, refusalMessage, type Me } from '../../utils/me';
 import {
   loopbackSignIn,
   OAuthError,
@@ -13,7 +14,8 @@ import type { CommandContext } from '../../tui/CommandContext';
 
 const USAGE =
   'Usage: dodo login [--device]\n' +
-  '       dodo login <api-key> <test|live>';
+  '       dodo login <api-key> [test|live]\n' +
+  'A key that starts with dodo_test_ or dodo_live_ needs no mode.';
 
 export interface LoginOptions {
   /** Use the device flow, also when a browser can open. */
@@ -28,23 +30,44 @@ function normalizeMode(value: string): Mode | null {
 
 const modeLabel = (mode: Mode) => (mode === 'test_mode' ? 'Test Mode' : 'Live Mode');
 
-async function apiKeyLogin(ctx: CommandContext, apiKey: string, mode: Mode): Promise<boolean> {
-  const client = new DodoPayments({ bearerToken: apiKey, environment: mode });
+/**
+ * The mode of `dodo login <api-key> [test|live]`. A key tagged `dodo_test_` or `dodo_live_` has its mode.
+ * An untagged legacy key needs the mode argument.
+ */
+export function apiKeyMode(apiKey: string, modeArg?: string): { mode: Mode } | { error: string } {
+  const given = modeArg ? normalizeMode(modeArg) : null;
+  if (modeArg && !given) return { error: `Invalid mode '${modeArg}'. Use 'test' or 'live'.` };
+  const tagged = modeOfKey(apiKey);
+  if (tagged && given && tagged !== given) {
+    return { error: `This is a ${modeLabel(tagged)} key, but the mode is ${modeLabel(given)}.` };
+  }
+  const mode = tagged ?? given;
+  if (!mode) return { error: 'The API key does not start with dodo_test_ or dodo_live_. Add the mode: test or live.' };
+  return { mode };
+}
 
+async function apiKeyLogin(ctx: CommandContext, apiKey: string, mode: Mode): Promise<boolean> {
   const spinnerId = ctx.addBlock({ type: 'spinner', label: 'Verifying API key…' });
+  let me: Me | null;
   try {
-    await client.products.list({ page_size: 1 });
-    ctx.removeBlock(spinnerId);
-    ctx.addBlock({ type: 'success', message: 'API key verified.' });
-  } catch {
+    me = await fetchMe(apiKey, mode);
+    // An API without `GET /me` yet: a product list checks the key.
+    if (!me) await new DodoPayments({ bearerToken: apiKey, environment: mode }).products.list({ page_size: 1 });
+  } catch (error) {
     ctx.removeBlock(spinnerId);
     ctx.addBlock({
       type: 'error',
-      message: 'Authentication failed. Check your API key and selected environment.',
+      message: `Authentication failed. ${refusalMessage(error)} Check your API key and mode.`,
     });
     process.exitCode = 1;
     return false;
   }
+  ctx.removeBlock(spinnerId);
+  const key = me?.credential.name ? `API key "${me.credential.name}"` : 'API key';
+  const business = me ? ` for ${me.business_name || me.business_id}` : '';
+  ctx.addBlock({ type: 'success', message: `${key} verified${business} in ${modeLabel(mode)}.` });
+  const warning = me && expiryWarning(me, new Date());
+  if (warning) ctx.addBlock({ type: 'info', message: warning });
 
   await saveConfig(mode, apiKey);
   ctx.addBlock({ type: 'success', message: 'Setup complete.' });
@@ -134,15 +157,15 @@ export async function handleLogin(
   options: LoginOptions = {},
 ): Promise<boolean> {
   if (ctx.invocation === 'cli') {
-    if (apiKeyArg || modeArg) {
-      const normalized = modeArg ? normalizeMode(modeArg) : null;
-      if (!apiKeyArg || !normalized) {
-        ctx.addBlock({ type: 'error', message: modeArg ? `Invalid mode '${modeArg}'. Use 'test' or 'live'.` : 'API key and mode are required.' });
+    if (apiKeyArg) {
+      const resolved = apiKeyMode(apiKeyArg, modeArg);
+      if ('error' in resolved) {
+        ctx.addBlock({ type: 'error', message: resolved.error });
         ctx.addBlock({ type: 'info', message: USAGE });
         process.exitCode = 1;
         return false;
       }
-      return apiKeyLogin(ctx, apiKeyArg, normalized);
+      return apiKeyLogin(ctx, apiKeyArg, resolved.mode);
     }
     if (!options.device && !process.stdout.isTTY) {
       ctx.addBlock({
@@ -165,9 +188,12 @@ export async function handleLogin(
 
   await open('https://app.dodopayments.com/developer/api-keys');
   const apiKey = await ctx.promptInput('API key');
-  const mode = (await ctx.promptSelect('Environment', [
-    { label: 'Test Mode', value: 'test_mode' },
-    { label: 'Live Mode', value: 'live_mode' },
-  ])) as Mode;
+  // A key tagged dodo_test_ or dodo_live_ has its mode. Only an untagged legacy key needs the question.
+  const mode =
+    modeOfKey(apiKey) ??
+    ((await ctx.promptSelect('Environment', [
+      { label: 'Test Mode', value: 'test_mode' },
+      { label: 'Live Mode', value: 'live_mode' },
+    ])) as Mode);
   return apiKeyLogin(ctx, apiKey, mode);
 }
