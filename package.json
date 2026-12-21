@@ -73,7 +73,7 @@
     "@opentui/core-darwin-arm64": "0.2.3",
     "@opentui/core-darwin-x64": "0.2.3",
     "@opentui/core-linux-arm64": "0.2.3",
-    "@opentui/core-linux-x64": "0.2.3",
+    "@opentui/core-linux-x64": "0.9.19",
     "@opentui/core-win32-x64": "0.2.3"
   },
   "peerDependencies": {
