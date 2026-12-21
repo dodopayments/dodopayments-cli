@@ -57,7 +57,7 @@
     "@openrouter/ai-sdk-provider": "^2.8.0",
     "@opentui/core": "0.2.3",
     "@opentui/solid": "0.2.3",
-    "ai": "^6.0.168",
+    "ai": "^7.1.14",
     "chalk": "^5.6.2",
     "dodopayments": "^2.67.0",
     "dodopayments-mcp": "^2.67.0",
