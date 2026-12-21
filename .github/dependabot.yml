@@ -1,5 +1,21 @@
 version: 2
 updates:
+  # npm dependencies (package-lock.json is the only lockfile; CI installs it
+  # with `bun install --frozen-lockfile`). Dodo packages are grouped so an SDK
+  # release is one PR. No `allow` list: it would suppress security updates.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      dodo:
+        patterns:
+          - "dodopayments*"
+          - "@dodopayments/*"
+    labels:
+      - "dependencies"
+    open-pull-requests-limit: 10
+
   # Keep GitHub Actions pinned versions current. Grouped into a single weekly PR
   # so a fleet-wide action bump is one review, not one per action.
   - package-ecosystem: "github-actions"

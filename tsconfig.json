@@ -23,5 +23,8 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
-  }
+  },
+  // Type-check the sources only. dist/index.js is an 8 MB minified bundle
+  // that allowJs would otherwise pull in (tsc overflows its stack on it).
+  "include": ["src", "scripts", "*.ts"]
 }
