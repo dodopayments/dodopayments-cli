@@ -5,8 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { version } from '../package.json';
 
-const nodePath = Bun.which('node');
-if (!nodePath) throw new Error('Node.js is required to test the npm artifact');
+function requireNode(): string {
+  const path = Bun.which('node');
+  if (!path) throw new Error('Node.js is required to test the npm artifact');
+  return path;
+}
+
+const nodePath = requireNode();
 
 function runWithNode(args: string[]) {
   const isolatedHome = mkdtempSync(join(tmpdir(), 'dodo-cli-test-'));
