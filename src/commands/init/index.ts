@@ -215,7 +215,16 @@ export const GET = CustomerPortal({
   environment: process.env.DODO_PAYMENTS_ENVIRONMENT,
 });
 `,
-    webhook: `import { Webhooks } from "@dodopayments/nextjs";
+    webhookTs: `import { Webhooks } from "@dodopayments/nextjs";
+
+export const POST = Webhooks({
+  webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_KEY!,
+  onPayload: async (payload) => {
+    console.log("Webhook received:", payload);
+  },
+});
+`,
+    webhookJs: `import { Webhooks } from "@dodopayments/nextjs";
 
 export const POST = Webhooks({
   webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_KEY,
@@ -278,7 +287,21 @@ router.get('/customer-portal', CustomerPortal({
 
 export default router;
 `,
-    webhook: `import { Webhooks } from "@dodopayments/express";
+    webhookTs: `import { Webhooks } from "@dodopayments/express";
+import express from 'express';
+
+const router = express.Router();
+
+router.post('/webhook', Webhooks({
+  webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_KEY!,
+  onPayload: async (payload) => {
+    console.log("Webhook received:", payload);
+  },
+}));
+
+export default router;
+`,
+    webhookJs: `import { Webhooks } from "@dodopayments/express";
 import express from 'express';
 
 const router = express.Router();
@@ -391,7 +414,7 @@ async function scaffoldNextjs(ctx?: CommandContext) {
   );
   writeFile(
     `${appRoot}/api/webhook/dodo-payments/route.${ext}`,
-    boilerplates.nextjs.webhook,
+    isTs ? boilerplates.nextjs.webhookTs : boilerplates.nextjs.webhookJs,
     ctx,
   );
 
@@ -456,7 +479,7 @@ async function scaffoldExpress(ctx?: CommandContext) {
     isTs ? boilerplates.express.portalTs : boilerplates.express.portalJs,
     ctx,
   );
-  writeFile(`${routesDir}/webhook.${ext}`, boilerplates.express.webhook, ctx);
+  writeFile(`${routesDir}/webhook.${ext}`, isTs ? boilerplates.express.webhookTs : boilerplates.express.webhookJs, ctx);
 
   appendEnv({
     DODO_PAYMENTS_API_KEY: '"your_api_key_here"',
