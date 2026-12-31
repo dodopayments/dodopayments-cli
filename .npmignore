@@ -7,3 +7,6 @@ scripts/
 
 # Ignore binaries just in case
 dist/dodopayments-cli-*
+AGENTS.md
+CLAUDE.md
+LESSONS.md
